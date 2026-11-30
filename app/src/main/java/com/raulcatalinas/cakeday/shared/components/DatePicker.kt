@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,9 +39,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.kizitonwose.calendar.compose.CalendarState
 import com.kizitonwose.calendar.compose.HorizontalCalendar
 import com.kizitonwose.calendar.compose.rememberCalendarState
 import com.kizitonwose.calendar.core.DayPosition
@@ -51,6 +54,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
+import java.util.Locale
 
 private val CalendarAccent = Color(0xFFFF6B6B)
 
@@ -73,13 +77,9 @@ fun AppDatePicker(
 
     val visibleMonth by remember(state) {
         derivedStateOf {
-            state
-                .lastVisibleMonth
-                .yearMonth
+            state.lastVisibleMonth.yearMonth
                 .takeIf { it == lastMonth }
-                ?: state
-                    .firstVisibleMonth
-                    .yearMonth
+                ?: state.firstVisibleMonth.yearMonth
         }
     }
 
@@ -87,8 +87,6 @@ fun AppDatePicker(
 
     val coroutineScope = rememberCoroutineScope()
     val locale = LocalConfiguration.current.locales[0]
-
-    val months = remember { (1..12).toList() }
 
     val years = remember(currentMonth.year) {
         (currentMonth.year downTo firstMonth.year).toList()
@@ -100,14 +98,16 @@ fun AppDatePicker(
 
     var selectedDate by remember { mutableStateOf(today) }
     var pendingDate by remember { mutableStateOf(today) }
-    var selectedYear by remember { mutableIntStateOf(currentMonth.year) }
+    var selectedYear by remember {
+        mutableIntStateOf(currentMonth.year)
+    }
 
-    val yearGridState = rememberLazyGridState()
+    var selectedMonth by remember {
+        mutableIntStateOf(currentMonth.monthValue)
+    }
 
-    LaunchedEffect(showYearSelector, selectedYear) {
-        if (!showYearSelector) return@LaunchedEffect
-
-        yearGridState.scrollToItem(currentMonth.year - selectedYear)
+    var initialSelectedYear by remember {
+        mutableIntStateOf(currentMonth.year)
     }
 
     LaunchedEffect(visibleMonth) {
@@ -116,6 +116,8 @@ fun AppDatePicker(
 
     trigger {
         pendingDate = selectedDate
+        selectedYear = selectedDate.year
+        selectedMonth = selectedDate.monthValue
         showMonthSelector = false
         showYearSelector = false
         showCalendar = true
@@ -126,296 +128,492 @@ fun AppDatePicker(
     Dialog(
         onDismissRequest = {
             showCalendar = false
-            showMonthSelector = false
-            showYearSelector = false
         },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(horizontal = 24.dp)
                 .background(
                     color = MaterialTheme.colorScheme.surface,
                     shape = MaterialTheme.shapes.extraLarge
                 )
-                .padding(16.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                IconButton(
-                    enabled = !state.isScrollInProgress && visibleMonth > firstMonth,
-                    onClick = {
+            if (showYearSelector) {
+                YearSelector(
+                    years = years,
+                    selectedYear = selectedYear,
+                    currentYear = currentMonth.year,
+                    onYearSelected = { year ->
+                        selectedYear = year
+                    },
+                    onConfirm = {
+                        showYearSelector = false
+                    },
+                    onCancel = {
+                        selectedYear = initialSelectedYear
+                        showYearSelector = false
+                    }
+                )
+            }
+
+            if (showMonthSelector && !showYearSelector) {
+                MonthSelector(
+                    selectedYear = selectedYear,
+                    selectedMonth = selectedMonth,
+                    currentMonth = currentMonth,
+                    firstMonth = firstMonth,
+                    lastMonth = lastMonth,
+                    locale = locale,
+                    onPreviousYear = {
+                        if (selectedYear > firstMonth.year) {
+                            selectedYear--
+                        }
+                    },
+                    onNextYear = {
+                        if (selectedYear < lastMonth.year) {
+                            selectedYear++
+                        }
+                    },
+                    onOpenYearSelector = {
+                        initialSelectedYear = selectedYear
+                        showYearSelector = true
+                    },
+                    onMonthSelected = { month ->
+                        selectedMonth = month
+                    },
+                    onConfirm = {
+                        val month = YearMonth.of(
+                            selectedYear,
+                            selectedMonth
+                        )
+
+                        pendingDate = month.atDay(
+                            pendingDate.dayOfMonth.coerceAtMost(
+                                month.lengthOfMonth()
+                            )
+                        )
+
+                        coroutineScope.launch {
+                            state.scrollToMonth(month)
+                        }
+
+                        showMonthSelector = false
+                    },
+                    onCancel = {
+                        showMonthSelector = false
+                    }
+                )
+            }
+
+            if (!showMonthSelector) {
+                DaysSelector(
+                    state = state,
+                    visibleMonth = visibleMonth,
+                    headerMonth = headerMonth,
+                    today = today,
+                    pendingDate = pendingDate,
+                    locale = locale,
+                    onOpenMonthSelector = {
+                        selectedYear = visibleMonth.year
+                        selectedMonth = visibleMonth.monthValue
+                        showMonthSelector = true
+                    },
+                    onPreviousMonth = {
                         coroutineScope.launch {
                             state.animateScrollToMonth(
                                 visibleMonth.minusMonths(1)
                             )
                         }
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ChevronLeft,
-                        contentDescription = stringResource(R.string.previous_month)
-                    )
-                }
-
-                TextButton(
-                    onClick = {
-                        selectedYear = visibleMonth.year
-                        showMonthSelector = true
-                        showYearSelector = false
-                    }
-                ) {
-                    Text(
-                        text = "${
-                            headerMonth
-                                .month
-                                .getDisplayName(
-                                    TextStyle.FULL,
-                                    locale
-                                )
-                                .replaceFirstChar { it.uppercase(locale) }
-                        } ${visibleMonth.year}",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
-
-                IconButton(
-                    enabled = !state.isScrollInProgress && visibleMonth < lastMonth,
-                    onClick = {
+                    },
+                    onNextMonth = {
                         coroutineScope.launch {
                             state.animateScrollToMonth(
                                 visibleMonth.plusMonths(1)
                             )
                         }
+                    },
+                    onDateSelected = { date ->
+                        pendingDate = date
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = stringResource(R.string.next_month)
-                    )
-                }
+                )
             }
 
-            HorizontalCalendar(
-                state = state,
-                dayContent = { day ->
-                    val isMonthDate = day.position == DayPosition.MonthDate
-
-                    val isSelected = isMonthDate && day.date == pendingDate
-                    val isToday = isMonthDate && day.date == today
-
-                    Box(
-                        modifier =
-                            Modifier
-                                .aspectRatio(1f)
-                                .padding(4.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isSelected) CalendarAccent
-                                    else Color.Transparent
-                                )
-                                .then(
-                                    if (isMonthDate) {
-                                        Modifier.clickable {
-                                            pendingDate = day.date
-                                        }
-                                    } else {
-                                        Modifier
-                                    }
-                                ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (!isMonthDate) return@HorizontalCalendar
-
-                        Text(
-                            text = day.date.dayOfMonth.toString(),
-                            color = when {
-                                isSelected -> Color.White
-                                isToday -> CalendarAccent
-                                else -> MaterialTheme.colorScheme.onSurface
-                            }
-                        )
-                    }
-                }
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(
-                    onClick = {
-                        showCalendar = false
-                        showMonthSelector = false
-                        showYearSelector = false
-                    }
-                ) {
-                    Text(
-                        stringResource(
-                            android.R.string.cancel
-                        )
-                    )
-                }
-
-                TextButton(
-                    onClick = {
-                        selectedDate = pendingDate
-
-                        onSelectedDate(selectedDate)
-
-                        showCalendar = false
-                        showMonthSelector = false
-                        showYearSelector = false
-                    }
-                ) {
-                    Text(
-                        stringResource(
-                            android.R.string.ok
-                        )
-                    )
-                }
-            }
-        }
-    }
-
-    if (showMonthSelector) {
-        AlertDialog(
-            onDismissRequest = {
-                showMonthSelector = false
-                showYearSelector = false
-            },
-            title = title@{
-                if (showYearSelector) {
-                    Text(
-                        stringResource(
-                            R.string.select_year
-                        )
-                    )
-
-                    return@title
-                }
-
+            if (!showMonthSelector && !showYearSelector) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        enabled = selectedYear > firstMonth.year,
-                        onClick = { selectedYear-- }
+                    TextButton(
+                        onClick = {
+                            showCalendar = false
+                        }
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.ChevronLeft,
-                            contentDescription = stringResource(
-                                R.string.previous_year
+                        Text(
+                            stringResource(
+                                android.R.string.cancel
                             )
                         )
                     }
 
                     TextButton(
-                        onClick = { showYearSelector = true }
+                        onClick = {
+                            selectedDate = pendingDate
+                            onSelectedDate(selectedDate)
+                            showCalendar = false
+                        }
                     ) {
                         Text(
-                            text = selectedYear.toString(),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    }
-
-                    IconButton(
-                        enabled = selectedYear < currentMonth.year,
-                        onClick = { selectedYear++ }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ChevronRight,
-                            contentDescription = stringResource(
-                                R.string.next_year
+                            stringResource(
+                                android.R.string.ok
                             )
                         )
                     }
                 }
-            },
-            text = text@{
-                if (showYearSelector) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(4),
-                        state = yearGridState,
-                        modifier = Modifier.height(300.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        items(
-                            items = years,
-                            key = { year -> year }
-                        ) { year ->
-                            TextButton(
-                                onClick = {
-                                    selectedYear = year
-                                    showYearSelector = false
-                                }
-                            ) {
-                                Text(
-                                    text = year.toString(),
-                                    color =
-                                        if (year == selectedYear) CalendarAccent
-                                        else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
+            }
+        }
+    }
+}
 
-                    return@text
-                }
+@Composable
+private fun YearSelector(
+    years: List<Int>,
+    selectedYear: Int,
+    currentYear: Int,
+    onYearSelected: (Int) -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit
+) {
+    val gridState = rememberLazyGridState()
 
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(
-                        items = months,
-                        key = { monthNumber -> monthNumber }
-                    ) { monthNumber ->
-                        val month = YearMonth.of(selectedYear, monthNumber)
-                        val enabled = month in firstMonth..lastMonth
-                        val isCurrentMonth = month == visibleMonth
+    LaunchedEffect(selectedYear) {
+        gridState.scrollToItem(currentYear - selectedYear)
+    }
 
-                        TextButton(
-                            enabled = enabled,
-                            onClick = {
-                                coroutineScope.launch {
-                                    state.scrollToMonth(month)
-                                    showMonthSelector = false
-                                }
-                            }
-                        ) {
-                            Text(
-                                text = month.month.getDisplayName(
-                                    TextStyle.SHORT,
-                                    locale
-                                ).replaceFirstChar { it.uppercase(locale) },
-                                color =
-                                    if (isCurrentMonth) CalendarAccent
-                                    else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = stringResource(
+                R.string.select_year
+            ),
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 64.dp),
+            state = gridState,
+            modifier = Modifier.height(300.dp),
+            contentPadding = PaddingValues(vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(
+                items = years,
+                key = { year -> year }
+            ) { year ->
+                val isSelected = year == selectedYear
+                val isCurrentYear = year == currentYear
+
                 TextButton(
                     onClick = {
-                        if (showYearSelector) showYearSelector = false
-                        else showMonthSelector = false
+                        onYearSelected(year)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = year.toString(),
+                        color = if (isCurrentYear) {
+                            CalendarAccent
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        fontWeight = if (isSelected) {
+                            FontWeight.Bold
+                        } else {
+                            FontWeight.Normal
+                        }
+                    )
+                }
+            }
+        }
+
+        SelectorActions(
+            onConfirm = onConfirm,
+            onCancel = onCancel
+        )
+    }
+}
+
+@Composable
+private fun MonthSelector(
+    selectedYear: Int,
+    selectedMonth: Int,
+    currentMonth: YearMonth,
+    firstMonth: YearMonth,
+    lastMonth: YearMonth,
+    locale: Locale,
+    onPreviousYear: () -> Unit,
+    onNextYear: () -> Unit,
+    onOpenYearSelector: () -> Unit,
+    onMonthSelected: (Int) -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                enabled = selectedYear > firstMonth.year,
+                onClick = onPreviousYear
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = stringResource(
+                        R.string.previous_year
+                    )
+                )
+            }
+
+            TextButton(
+                onClick = onOpenYearSelector
+            ) {
+                Text(
+                    text = selectedYear.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            IconButton(
+                enabled = selectedYear < lastMonth.year,
+                onClick = onNextYear
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = stringResource(
+                        R.string.next_year
+                    )
+                )
+            }
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 80.dp),
+            modifier = Modifier.height(300.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(
+                items = (1..12).toList(),
+                key = { monthNumber -> monthNumber }
+            ) { monthNumber ->
+                val month = YearMonth.of(
+                    selectedYear,
+                    monthNumber
+                )
+
+                val enabled = month in firstMonth..lastMonth
+                val isCurrentMonth = month == currentMonth
+                val isSelected = monthNumber == selectedMonth
+
+                TextButton(
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        onMonthSelected(monthNumber)
                     }
                 ) {
                     Text(
-                        stringResource(
-                            android.R.string.cancel
+                        text =
+                            month
+                                .month
+                                .getDisplayName(
+                                    TextStyle.SHORT,
+                                    locale
+                                )
+                                .replaceFirstChar {
+                                    it.uppercase(locale)
+                                },
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        color = if (isCurrentMonth) {
+                            CalendarAccent
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        fontWeight = if (isSelected) {
+                            FontWeight.Bold
+                        } else {
+                            FontWeight.Normal
+                        }
+                    )
+                }
+            }
+        }
+
+        SelectorActions(
+            onConfirm = onConfirm,
+            onCancel = onCancel
+        )
+    }
+}
+
+@Composable
+private fun SelectorActions(
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TextButton(onClick = onCancel) {
+            Text(
+                stringResource(
+                    android.R.string.cancel
+                )
+            )
+        }
+
+        TextButton(onClick = onConfirm) {
+            Text(
+                stringResource(
+                    android.R.string.ok
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun DaysSelector(
+    state: CalendarState,
+    visibleMonth: YearMonth,
+    headerMonth: YearMonth,
+    today: LocalDate,
+    pendingDate: LocalDate,
+    locale: Locale,
+    onOpenMonthSelector: () -> Unit,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onDateSelected: (LocalDate) -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                enabled =
+                    !state.isScrollInProgress &&
+                            visibleMonth.monthValue > 1,
+                onClick = onPreviousMonth
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = stringResource(
+                        R.string.previous_month
+                    )
+                )
+            }
+
+            TextButton(
+                onClick = onOpenMonthSelector
+            ) {
+                Text(
+                    text = "${
+                        headerMonth
+                            .month
+                            .getDisplayName(
+                                TextStyle.FULL,
+                                locale
+                            )
+                            .replaceFirstChar {
+                                it.uppercase(locale)
+                            }
+                    } ${visibleMonth.year}",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+
+            IconButton(
+                enabled =
+                    !state.isScrollInProgress &&
+                            visibleMonth.monthValue < 12,
+                onClick = onNextMonth
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = stringResource(
+                        R.string.next_month
+                    )
+                )
+            }
+        }
+
+        HorizontalCalendar(
+            state = state,
+            dayContent = dayContent@{ day ->
+                if (day.position != DayPosition.MonthDate) {
+                    Box(Modifier.aspectRatio(1f))
+
+                    return@dayContent
+                }
+
+                val isSelected = day.date == pendingDate
+                val isToday = day.date == today
+
+                Box(
+                    modifier = Modifier
+                        .aspectRatio(1f)
+                        .padding(2.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isSelected) {
+                                CalendarAccent
+                            } else {
+                                Color.Transparent
+                            }
                         )
+                        .clickable {
+                            onDateSelected(day.date)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text =
+                            day
+                                .date
+                                .dayOfMonth
+                                .toString(),
+                        color = when {
+                            isSelected -> Color.White
+                            isToday -> CalendarAccent
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
+                        fontWeight = if (isSelected || isToday) {
+                            FontWeight.Bold
+                        } else {
+                            FontWeight.Normal
+                        }
                     )
                 }
             }
