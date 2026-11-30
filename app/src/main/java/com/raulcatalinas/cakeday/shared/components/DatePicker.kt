@@ -582,20 +582,21 @@ private fun DaysSelector(
                 val isToday = day.date == today
 
                 Box(
-                    modifier = Modifier
-                        .aspectRatio(1f)
-                        .padding(2.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isSelected) {
-                                CalendarAccent
-                            } else {
-                                Color.Transparent
-                            }
-                        )
-                        .clickable {
-                            onDateSelected(day.date)
-                        },
+                    modifier =
+                        Modifier
+                            .aspectRatio(1f)
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isSelected) {
+                                    CalendarAccent
+                                } else {
+                                    Color.Transparent
+                                }
+                            )
+                            .clickable {
+                                onDateSelected(day.date)
+                            },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
