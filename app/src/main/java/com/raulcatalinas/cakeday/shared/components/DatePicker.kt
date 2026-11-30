@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,13 +59,35 @@ fun AppDatePicker(
     trigger: @Composable (open: () -> Unit) -> Unit,
     onSelectedDate: (LocalDate?) -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    val locale = LocalConfiguration.current.locales[0]
-
     val today = remember { LocalDate.now() }
     val currentMonth = remember { YearMonth.from(today) }
     val firstMonth = remember { YearMonth.of(1900, 1) }
     val lastMonth = remember { YearMonth.of(currentMonth.year, 12) }
+
+    val state = rememberCalendarState(
+        startMonth = firstMonth,
+        endMonth = lastMonth,
+        firstVisibleMonth = currentMonth,
+        outDateStyle = OutDateStyle.EndOfGrid
+    )
+
+    val visibleMonth by remember(state) {
+        derivedStateOf {
+            state
+                .lastVisibleMonth
+                .yearMonth
+                .takeIf { it == lastMonth }
+                ?: state
+                    .firstVisibleMonth
+                    .yearMonth
+        }
+    }
+
+    var headerMonth by remember { mutableStateOf(visibleMonth) }
+
+    val coroutineScope = rememberCoroutineScope()
+    val locale = LocalConfiguration.current.locales[0]
+
     val months = remember { (1..12).toList() }
 
     val years = remember(currentMonth.year) {
@@ -79,20 +102,16 @@ fun AppDatePicker(
     var pendingDate by remember { mutableStateOf(today) }
     var selectedYear by remember { mutableIntStateOf(currentMonth.year) }
 
-    val state = rememberCalendarState(
-        startMonth = firstMonth,
-        endMonth = lastMonth,
-        firstVisibleMonth = currentMonth,
-        outDateStyle = OutDateStyle.EndOfGrid
-    )
-
-    val visibleMonth = state.firstVisibleMonth.yearMonth
     val yearGridState = rememberLazyGridState()
 
     LaunchedEffect(showYearSelector, selectedYear) {
         if (!showYearSelector) return@LaunchedEffect
 
         yearGridState.scrollToItem(currentMonth.year - selectedYear)
+    }
+
+    LaunchedEffect(visibleMonth) {
+        headerMonth = visibleMonth
     }
 
     trigger {
@@ -128,7 +147,7 @@ fun AppDatePicker(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 IconButton(
-                    enabled = visibleMonth > firstMonth,
+                    enabled = !state.isScrollInProgress && visibleMonth > firstMonth,
                     onClick = {
                         coroutineScope.launch {
                             state.animateScrollToMonth(
@@ -152,17 +171,20 @@ fun AppDatePicker(
                 ) {
                     Text(
                         text = "${
-                            visibleMonth.month.getDisplayName(
-                                TextStyle.FULL,
-                                locale
-                            ).replaceFirstChar { it.uppercase(locale) }
+                            headerMonth
+                                .month
+                                .getDisplayName(
+                                    TextStyle.FULL,
+                                    locale
+                                )
+                                .replaceFirstChar { it.uppercase(locale) }
                         } ${visibleMonth.year}",
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
 
                 IconButton(
-                    enabled = visibleMonth < lastMonth,
+                    enabled = !state.isScrollInProgress && visibleMonth < lastMonth,
                     onClick = {
                         coroutineScope.launch {
                             state.animateScrollToMonth(
@@ -181,12 +203,14 @@ fun AppDatePicker(
             HorizontalCalendar(
                 state = state,
                 dayContent = { day ->
-                    if (day.position == DayPosition.MonthDate) {
-                        val isSelected = day.date == pendingDate
-                        val isToday = day.date == today
+                    val isMonthDate = day.position == DayPosition.MonthDate
 
-                        Box(
-                            modifier = Modifier
+                    val isSelected = isMonthDate && day.date == pendingDate
+                    val isToday = isMonthDate && day.date == today
+
+                    Box(
+                        modifier =
+                            Modifier
                                 .aspectRatio(1f)
                                 .padding(4.dp)
                                 .clip(CircleShape)
@@ -194,20 +218,27 @@ fun AppDatePicker(
                                     if (isSelected) CalendarAccent
                                     else Color.Transparent
                                 )
-                                .clickable {
-                                    pendingDate = day.date
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = day.date.dayOfMonth.toString(),
-                                color = when {
-                                    isSelected -> Color.White
-                                    isToday -> CalendarAccent
-                                    else -> MaterialTheme.colorScheme.onSurface
-                                }
-                            )
-                        }
+                                .then(
+                                    if (isMonthDate) {
+                                        Modifier.clickable {
+                                            pendingDate = day.date
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (!isMonthDate) return@HorizontalCalendar
+
+                        Text(
+                            text = day.date.dayOfMonth.toString(),
+                            color = when {
+                                isSelected -> Color.White
+                                isToday -> CalendarAccent
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                        )
                     }
                 }
             )
