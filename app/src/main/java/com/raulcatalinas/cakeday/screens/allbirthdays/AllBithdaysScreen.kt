@@ -285,7 +285,10 @@ private fun BirthdaysList(
         LazyColumn(
             modifier =
                 Modifier
-                    .verticalScrollbar(listState)
+                    .verticalScrollbar(
+                        state = listState,
+                        paddingEnd = (-14).dp
+                    )
                     .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             state = listState,
@@ -294,10 +297,14 @@ private fun BirthdaysList(
             if (listItems.isEmpty()) {
                 item {
                     Text(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 48.dp),
-                        text = stringResource(R.string.no_search_results, query),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 48.dp),
+                        text = stringResource(
+                            R.string.no_search_results,
+                            query
+                        ),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
