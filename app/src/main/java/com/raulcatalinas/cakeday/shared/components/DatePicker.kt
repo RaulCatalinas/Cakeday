@@ -51,6 +51,7 @@ import com.kizitonwose.calendar.compose.rememberCalendarState
 import com.kizitonwose.calendar.core.DayPosition
 import com.kizitonwose.calendar.core.OutDateStyle
 import com.raulcatalinas.cakeday.R
+import com.raulcatalinas.cakeday.shared.extensions.verticalScrollbar
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -366,7 +367,13 @@ private fun YearSelector(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 64.dp),
             state = gridState,
-            modifier = Modifier.height(300.dp),
+            modifier =
+                Modifier
+                    .height(300.dp)
+                    .verticalScrollbar(
+                        state = gridState,
+                        itemHeight = 48.dp
+                    ),
             contentPadding = PaddingValues(vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
