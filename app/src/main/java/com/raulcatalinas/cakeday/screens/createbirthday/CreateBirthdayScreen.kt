@@ -291,9 +291,12 @@ private fun BirthdayForm(
                 Modifier
                     .padding(paddingValues)
                     .imePadding()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
                     .verticalScrollbar(scrollState)
                     .verticalScroll(scrollState)
+                    .padding(
+                        horizontal = 20.dp,
+                        vertical = 16.dp
+                    )
                     .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
