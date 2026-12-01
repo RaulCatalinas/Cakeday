@@ -120,22 +120,36 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                     .padding(paddingValues)
                     .verticalScrollbar(scrollState)
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .padding(
+                        horizontal = 20.dp,
+                        vertical = 16.dp
+                    )
                     .fillMaxSize(),
             horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            SectionHeader(stringResource(R.string.global_message_section_title))
+            SectionHeader(
+                stringResource(
+                    R.string.global_message_section_title
+                )
+            )
 
             MessagePreview(
                 initialMessage =
-                    settings.globalMessage
-                        ?: stringResource(R.string.default_global_message)
+                    settings
+                        .globalMessage
+                        ?: stringResource(
+                            R.string.default_global_message
+                        )
             ) {
                 viewModel.setGlobalMessage(it)
             }
 
-            SectionHeader(stringResource(R.string.notifications_section_title))
+            SectionHeader(
+                stringResource(
+                    R.string.notifications_section_title
+                )
+            )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -144,8 +158,12 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 SettingItem(
                     icon = Icons.Default.AddAlert,
                     iconColor = Color(0xFFFF9500),
-                    title = stringResource(R.string.enable_notifications),
-                    subtitle = stringResource(R.string.enable_notifications_subtitle)
+                    title = stringResource(
+                        R.string.enable_notifications
+                    ),
+                    subtitle = stringResource(
+                        R.string.enable_notifications_subtitle
+                    )
                 ) {
                     AppSwitch(
                         initialValue = settings.notificationsEnabled,
@@ -183,8 +201,12 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                             modifier = Modifier.clickable(onClick = open),
                             icon = Icons.Default.Alarm,
                             iconColor = Color(0xFFFF3B30),
-                            title = stringResource(R.string.notification_time),
-                            subtitle = stringResource(R.string.notification_time_subtitle)
+                            title = stringResource(
+                                R.string.notification_time
+                            ),
+                            subtitle = stringResource(
+                                R.string.notification_time_subtitle
+                            )
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -197,7 +219,10 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                                     )
                                 )
                                 Icon(
-                                    Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                    Icons
+                                        .AutoMirrored
+                                        .Filled
+                                        .ArrowForwardIos,
                                     contentDescription = null
                                 )
                             }
@@ -212,8 +237,12 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 SettingItem(
                     icon = Icons.Default.CalendarMonth,
                     iconColor = Color(0xFF0A84FF),
-                    title = stringResource(R.string.advance_notice),
-                    subtitle = stringResource(R.string.advance_notice_subtitle)
+                    title = stringResource(
+                        R.string.advance_notice
+                    ),
+                    subtitle = stringResource(
+                        R.string.advance_notice_subtitle
+                    )
                 ) {
                     AppSwitch(initialValue = settings.advanceNotice) {
                         viewModel.setAdvanceNotice(it)
@@ -221,7 +250,12 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 }
             }
 
-            SectionHeader(stringResource(R.string.appearance_section_title))
+            SectionHeader(
+                stringResource(
+                    R.string.appearance_section_title
+                )
+            )
+
 
             SegmentedButton(
                 options = themeOptions,
@@ -232,7 +266,11 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 label = { stringResource(it.labelRes) }
             )
 
-            SectionHeader(stringResource(R.string.language_section_title))
+            SectionHeader(
+                stringResource(
+                    R.string.language_section_title
+                )
+            )
 
             SegmentedButton(
                 options = languageOptions,
@@ -256,26 +294,41 @@ private fun SettingItem(
     trailing: @Composable () -> Unit = {}
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 12.dp
+                ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(iconColor.copy(alpha = 0.15f), RoundedCornerShape(10.dp)),
+                .background(
+                    iconColor.copy(alpha = 0.15f),
+                    RoundedCornerShape(10.dp)
+                ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = iconColor)
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = iconColor
+            )
         }
 
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = title,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
             Subtitle(subtitle)
         }
 
@@ -285,5 +338,10 @@ private fun SettingItem(
 
 @Composable
 private fun SettingDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier = modifier.padding(start = 16.dp, end = 16.dp))
+    HorizontalDivider(
+        modifier = modifier.padding(
+            start = 16.dp,
+            end = 16.dp
+        )
+    )
 }
