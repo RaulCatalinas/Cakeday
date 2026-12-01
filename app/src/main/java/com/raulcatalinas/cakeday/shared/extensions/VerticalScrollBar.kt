@@ -23,7 +23,7 @@ fun Modifier.verticalScrollbar(
             .colorScheme
             .onSurfaceVariant
             .copy(alpha = 0.5f),
-    paddingEnd: Dp = (-8).dp
+    paddingEnd: Dp = 4.dp
 ): Modifier {
     return drawWithContent {
         drawContent()
@@ -43,8 +43,14 @@ fun Modifier.verticalScrollbar(
 
         drawRoundRect(
             color = color,
-            topLeft = Offset(x = size.width - widthPx - paddingEndPx, y = thumbOffset),
-            size = Size(width = widthPx, height = thumbHeight),
+            topLeft = Offset(
+                x = size.width - widthPx - paddingEndPx,
+                y = thumbOffset
+            ),
+            size = Size(
+                width = widthPx,
+                height = thumbHeight
+            ),
             cornerRadius = CornerRadius(x = radius, y = radius)
         )
     }
@@ -95,9 +101,18 @@ fun Modifier.verticalScrollbar(
 
         drawRoundRect(
             color = color,
-            topLeft = Offset(x = size.width - widthPx - paddingEnd.toPx(), y = thumbOffset),
-            size = Size(width = widthPx, height = thumbHeight),
-            cornerRadius = CornerRadius(x = radius, y = radius)
+            topLeft = Offset(
+                x = size.width - widthPx - paddingEnd.toPx(),
+                y = thumbOffset
+            ),
+            size = Size(
+                width = widthPx,
+                height = thumbHeight
+            ),
+            cornerRadius = CornerRadius(
+                x = radius,
+                y = radius
+            )
         )
     }
 }
@@ -137,7 +152,10 @@ fun Modifier.verticalScrollbar(
         var columnCount = 0
 
         for (item in visibleItems) {
-            columnCount = maxOf(columnCount, item.column + 1)
+            columnCount = maxOf(
+                columnCount,
+                item.column + 1
+            )
         }
 
         if (columnCount == 0) {
