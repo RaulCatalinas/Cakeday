@@ -282,6 +282,60 @@ fun AppDatePicker(
 }
 
 @Composable
+private fun SelectorCell(
+    text: String,
+    isSelected: Boolean,
+    isCurrent: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clickable(
+                    enabled = enabled,
+                    onClick = onClick
+                ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
+            fontWeight =
+                if (isSelected || isCurrent) FontWeight.Bold
+                else FontWeight.Normal,
+            color = when {
+                isSelected -> Color.White
+                isCurrent -> CalendarAccent
+                !enabled ->
+                    MaterialTheme
+                        .colorScheme
+                        .onSurface
+                        .copy(alpha = 0.38f)
+
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+            modifier =
+                Modifier
+                    .clip(CircleShape)
+                    .background(
+                        if (isSelected) CalendarAccent
+                        else Color.Transparent
+                    )
+                    .padding(
+                        horizontal = 12.dp,
+                        vertical = 8.dp
+                    )
+        )
+    }
+}
+
+@Composable
 private fun YearSelector(
     years: List<Int>,
     selectedYear: Int,
@@ -318,29 +372,12 @@ private fun YearSelector(
                 items = years,
                 key = { year -> year }
             ) { year ->
-                val isSelected = year == selectedYear
-                val isCurrentYear = year == currentYear
-
-                TextButton(
-                    onClick = {
-                        onYearSelected(year)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = year.toString(),
-                        color = if (isCurrentYear) {
-                            CalendarAccent
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        fontWeight = if (isSelected) {
-                            FontWeight.Bold
-                        } else {
-                            FontWeight.Normal
-                        }
-                    )
-                }
+                SelectorCell(
+                    text = year.toString(),
+                    isSelected = year == selectedYear,
+                    isCurrent = year == currentYear,
+                    onClick = { onYearSelected(year) }
+                )
             }
         }
 
@@ -425,43 +462,23 @@ private fun MonthSelector(
                 )
 
                 val enabled = month in firstMonth..lastMonth
-                val isCurrentMonth = month == currentMonth
-                val isSelected = monthNumber == selectedMonth
 
-                TextButton(
+                SelectorCell(
+                    text =
+                        month
+                            .month
+                            .getDisplayName(
+                                TextStyle.SHORT,
+                                locale
+                            )
+                            .replaceFirstChar {
+                                it.uppercase(locale)
+                            },
+                    isSelected = monthNumber == selectedMonth,
+                    isCurrent = month == currentMonth,
                     enabled = enabled,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        onMonthSelected(monthNumber)
-                    }
-                ) {
-                    Text(
-                        text =
-                            month
-                                .month
-                                .getDisplayName(
-                                    TextStyle.SHORT,
-                                    locale
-                                )
-                                .replaceFirstChar {
-                                    it.uppercase(locale)
-                                },
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        softWrap = false,
-                        color = if (isCurrentMonth) {
-                            CalendarAccent
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        fontWeight = if (isSelected) {
-                            FontWeight.Bold
-                        } else {
-                            FontWeight.Normal
-                        }
-                    )
-                }
+                    onClick = { onMonthSelected(monthNumber) }
+                )
             }
         }
 
