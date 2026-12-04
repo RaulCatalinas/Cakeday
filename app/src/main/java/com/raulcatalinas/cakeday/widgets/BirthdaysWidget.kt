@@ -1,0 +1,208 @@
+package com.raulcatalinas.cakeday.widgets
+
+import android.content.Context
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.LocalContext
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
+import androidx.glance.appwidget.provideContent
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Column
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import com.raulcatalinas.cakeday.R
+import com.raulcatalinas.cakeday.backend.mappers.toDomain
+import com.raulcatalinas.cakeday.core.birthdays.repositories.BirthdayRepository
+import com.raulcatalinas.cakeday.screens.settings.enums.ThemeOptions
+import com.raulcatalinas.cakeday.screens.settings.repositories.SettingsRepository
+import com.raulcatalinas.cakeday.shared.extensions.normalizedInitial
+import com.raulcatalinas.cakeday.shared.utils.timeUntilBirthday
+import com.raulcatalinas.cakeday.widgets.components.GlanceCircleAvatar
+import com.raulcatalinas.cakeday.widgets.components.GlanceContactCard
+import com.raulcatalinas.cakeday.widgets.components.GlanceStatusPill
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.first
+import java.time.LocalDate
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface WidgetEntryPoint {
+    fun birthdayRepository(): BirthdayRepository
+    fun settingsRepository(): SettingsRepository
+}
+
+class BirthdaysWidget : GlanceAppWidget() {
+
+    override suspend fun provideGlance(
+        context: Context,
+        id: GlanceId
+    ) {
+        val entryPoint = EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            WidgetEntryPoint::class.java
+        )
+
+        val birthdayRepository = entryPoint.birthdayRepository()
+        val settingsRepository = entryPoint.settingsRepository()
+
+        val themeOption =
+            settingsRepository
+                .getSettings()
+                .first()
+                .theme
+        val currentDate = LocalDate.now()
+
+        val birthdays =
+            birthdayRepository
+                .getUpcomingBirthdays(
+                    limit = 3,
+                    currentMonth = currentDate.monthValue,
+                    currentDay = currentDate.dayOfMonth
+                )
+                .map { it.toDomain() }
+
+        val backgroundColor = when (themeOption) {
+            ThemeOptions.Light -> Color.White
+            ThemeOptions.Dark -> Color(0xFF121212)
+            ThemeOptions.System -> Color(
+                context.getColor(
+                    R.color.widget_background
+                )
+            )
+        }
+
+        provideContent {
+            val widgetContext = LocalContext.current
+
+            LazyColumn(
+                modifier = GlanceModifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                item(
+                    itemId = -1L
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = widgetContext.getString(
+                                R.string.upcoming_birthdays
+                            ),
+                            style = TextStyle(
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = GlanceTheme.colors.onSurfaceVariant
+                            )
+                        )
+                        Spacer(
+                            modifier =
+                                GlanceModifier
+                                    .fillMaxWidth()
+                                    .height(10.dp)
+                        )
+                    }
+                }
+                items(
+                    items = birthdays,
+                    itemId = { birthday -> birthday.id.toLong() }
+                ) { item ->
+                    val contactName = item.contactInfo.name
+
+                    val daysUntilBirthday = timeUntilBirthday(
+                        item.birthday.dayOfMonth,
+                        item.birthday.monthValue
+                    )
+
+                    val statusText = when (daysUntilBirthday) {
+                        0 -> widgetContext.getString(
+                            R.string.birthday_today
+                        )
+
+                        1 -> widgetContext.getString(
+                            R.string.birthday_tomorrow
+                        )
+
+                        in 2..30 -> widgetContext.getString(
+                            R.string.time_until_birthday_in_days,
+                            daysUntilBirthday
+                        )
+
+                        else -> {
+                            val monthsUntilBirthday = timeUntilBirthday(
+                                item.birthday.dayOfMonth,
+                                item.birthday.monthValue,
+                                inMonths = true
+                            )
+
+                            widgetContext.resources.getQuantityString(
+                                R.plurals.time_until_birthday_in_months,
+                                monthsUntilBirthday,
+                                monthsUntilBirthday
+                            )
+                        }
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        GlanceContactCard(
+                            backgroundColor = backgroundColor
+                        ) {
+                            GlanceCircleAvatar(
+                                nameInitialChar = contactName.normalizedInitial,
+                                size = 48.dp
+                            )
+
+                            Spacer(
+                                modifier = GlanceModifier.width(10.dp)
+                            )
+
+                            Text(
+                                modifier = GlanceModifier.defaultWeight(),
+                                text = contactName,
+                                style = TextStyle(
+                                    fontSize = 16.sp,
+                                    color = GlanceTheme.colors.onSurfaceVariant
+                                ),
+                                maxLines = 1
+                            )
+
+                            Spacer(
+                                modifier = GlanceModifier.width(10.dp)
+                            )
+
+                            GlanceStatusPill(
+                                text = statusText,
+                                color =
+                                    if (daysUntilBirthday <= 3) Color(0xFFE53935)
+                                    else Color(0xFF757575)
+                            )
+                        }
+
+                        Spacer(
+                            modifier =
+                                GlanceModifier
+                                    .fillMaxWidth()
+                                    .height(10.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
