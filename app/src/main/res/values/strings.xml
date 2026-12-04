@@ -17,8 +17,8 @@
     <!-- Settings -->
     <string name="language">Language</string>
     <string name="theme">Appearance</string>
-    <string name="english">English</string>
-    <string name="spanish">Spanish</string>
+    <string name="english" translatable="false">English</string>
+    <string name="spanish" translatable="false">Español</string>
     <string name="system">System</string>
     <string name="light_theme">Light</string>
     <string name="dark_theme">Dark</string>
