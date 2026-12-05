@@ -91,13 +91,14 @@ class BirthdaysWidget : GlanceAppWidget() {
 
             LazyColumn(
                 modifier = GlanceModifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 item(
                     itemId = -1L
                 ) {
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = widgetContext.getString(
@@ -158,7 +159,8 @@ class BirthdaysWidget : GlanceAppWidget() {
                     }
 
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         GlanceContactCard(
                             backgroundColor = backgroundColor
