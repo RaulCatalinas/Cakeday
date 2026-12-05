@@ -24,7 +24,7 @@ fun GlanceContactCard(
                 .fillMaxWidth()
                 .background(backgroundColor)
                 .cornerRadius(16.dp)
-                .padding(12.dp),
+                .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.Start,
         content = content
