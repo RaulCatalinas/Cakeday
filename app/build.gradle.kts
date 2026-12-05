@@ -96,6 +96,7 @@ dependencies {
     implementation(libs.androidx.glance)
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.work.runtime.ktx)
     ksp(libs.androidx.room3.compiler)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
