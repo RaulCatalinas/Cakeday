@@ -13,6 +13,7 @@ import com.raulcatalinas.cakeday.screens.settings.constants.DEFAULT_GLOBAL_MESSA
 import com.raulcatalinas.cakeday.screens.settings.constants.NOTIFICATIONS_ENABLED_OPTION_KEY
 import com.raulcatalinas.cakeday.screens.settings.constants.NOTIFICATION_TIME_OPTION_KEY
 import com.raulcatalinas.cakeday.screens.settings.constants.THEME_OPTION_KEY
+import com.raulcatalinas.cakeday.screens.settings.constants.WIDGET_BIRTHDAYS_COUNT_KEY
 import com.raulcatalinas.cakeday.screens.settings.enums.LanguageOptions
 import com.raulcatalinas.cakeday.screens.settings.enums.ThemeOptions
 import com.raulcatalinas.cakeday.screens.settings.types.AppSettings
@@ -39,6 +40,9 @@ class SettingsRepository @Inject constructor(
         val DEFAULT_GLOBAL_MESSAGE = stringPreferencesKey(
             DEFAULT_GLOBAL_MESSAGE_OPTION_KEY
         )
+        val WIDGET_BIRTHDAYS_COUNT = intPreferencesKey(
+            WIDGET_BIRTHDAYS_COUNT_KEY
+        )
     }
 
     private val settingsFlow = dataStore.data.map { preferences ->
@@ -46,7 +50,8 @@ class SettingsRepository @Inject constructor(
             theme =
                 preferences[Keys.THEME]
                     ?.let { value ->
-                        runCatching { ThemeOptions.valueOf(value) }.getOrNull()
+                        runCatching { ThemeOptions.valueOf(value) }
+                            .getOrNull()
                     }
                     ?: ThemeOptions.System,
             notificationsEnabled = preferences[Keys.NOTIFICATIONS_ENABLED] ?: false,
@@ -56,7 +61,10 @@ class SettingsRepository @Inject constructor(
                     ?.takeIf { it in 0..86399 }
                     ?.let { LocalTime.fromSecondOfDay(it) }
                     ?: LocalTime(9, 0, 0),
-            globalMessage = preferences[Keys.DEFAULT_GLOBAL_MESSAGE]
+            globalMessage = preferences[Keys.DEFAULT_GLOBAL_MESSAGE],
+            widgetBirthdaysCount =
+                preferences[Keys.WIDGET_BIRTHDAYS_COUNT]
+                    ?: 3
         )
     }
 
@@ -100,6 +108,12 @@ class SettingsRepository @Inject constructor(
         }
 
         AppCompatDelegate.setApplicationLocales(locales)
+    }
+
+    suspend fun setWidgetBirthdaysCount(count: Int) {
+        dataStore.edit { preferences ->
+            preferences[Keys.WIDGET_BIRTHDAYS_COUNT] = count
+        }
     }
 
     // Reads the language that is really applied, even if the user changed it
