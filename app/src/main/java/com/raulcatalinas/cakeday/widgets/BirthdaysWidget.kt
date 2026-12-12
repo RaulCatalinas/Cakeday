@@ -274,7 +274,7 @@ class BirthdaysWidget : GlanceAppWidget() {
                         }
 
                         BirthdaysWidgetState.Error -> {
-                            item(itemId = -3L) {
+                            item(itemId = -2L) {
                                 Column(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalAlignment = Alignment.CenterHorizontally
